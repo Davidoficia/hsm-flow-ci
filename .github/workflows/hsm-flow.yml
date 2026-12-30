@@ -37,7 +37,7 @@ jobs:
 
       - name: Treinar HSM-Flow e avaliar super-resolução
         run: |
-          python3 scripts/treinar_avaliar.py \
+          python3 -u scripts/treinar_streaming.py \
             --data data/stl10 \
             --n-train $(( ${{ inputs.n_imagens }} - 200 )) \
             --n-test 50 \
