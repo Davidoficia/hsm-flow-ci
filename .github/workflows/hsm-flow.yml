@@ -39,7 +39,7 @@ jobs:
         run: |
           python3 scripts/treinar_avaliar.py \
             --data data/stl10 \
-            --n-train ${{ inputs.n_imagens - 200 }} \
+            --n-train $(( ${{ inputs.n_imagens }} - 200 )) \
             --n-test 50 \
             --latent-dim ${{ inputs.latent_dim }} \
             --out outputs
