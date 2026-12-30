@@ -1,0 +1,58 @@
+name: HSM-Flow treino + avaliacao
+
+# Disparo manual: aba Actions -> "HSM-Flow treino + avaliacao" -> Run workflow.
+# Repo público no plano free: minutos do ubuntu-latest são grátis/ilimitados.
+on:
+  workflow_dispatch:
+    inputs:
+      n_imagens:
+        description: "Imagens do STL-10 a baixar/usar (treino+teste)"
+        type: number
+        default: 2000
+        required: true
+      latent_dim:
+        description: "Dimensão do esboço global (Estágio 0)"
+        type: number
+        default: 16
+        required: true
+
+jobs:
+  treinar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300  # teto do job (6h); uso real esperado: bem abaixo disso
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Dependências (só numpy + pillow, como o HSM-Flow pede)
+        run: pip install numpy pillow
+
+      - name: Baixar STL-10 dentro do CI (link direto, sem login)
+        run: python3 scripts/baixar_stl10.py --n ${{ inputs.n_imagens }} --out data/stl10
+
+      - name: Treinar HSM-Flow e avaliar super-resolução
+        run: |
+          python3 scripts/treinar_avaliar.py \
+            --data data/stl10 \
+            --n-train ${{ inputs.n_imagens - 200 }} \
+            --n-test 50 \
+            --latent-dim ${{ inputs.latent_dim }} \
+            --out outputs
+
+      - name: Publicar artefatos (modelo + prévias + resumo)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: hsm-flow-resultado
+          path: |
+            outputs/modelo.npz
+            outputs/preview_sr.png
+            outputs/preview_gen.png
+            outputs/resultado.md
+          if-no-files-found: warn
+          retention-days: 30
